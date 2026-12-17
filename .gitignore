@@ -1,0 +1,11 @@
+/target
+/.cargo
+/.rustup
+/pgrust
+/data
+/logs
+/models
+/lib
+/testdata
+/config.toml
+*.log

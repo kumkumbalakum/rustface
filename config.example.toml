@@ -1,0 +1,38 @@
+# RustFace configuration — copy to config.toml and fill in real values.
+listen = "0.0.0.0:8001"
+
+# PostgreSQL-compatible database (works with pgrust or PostgreSQL 18)
+database_url = "postgres://rustface:CHANGE_ME@127.0.0.1:5433/rustface"
+
+# Token for the web UI / admin API — generate with: openssl rand -hex 32
+admin_token = "CHANGE_ME"
+
+upload_dir = "/opt/rustface/data/uploads"
+models_dir = "/opt/rustface/models"
+
+# engine: "yunet-sface" (permissive licenses) or "scrfd-arcface" (highest accuracy)
+engine = "yunet-sface"
+
+# detection size for SCRFD (square, multiple of 32)
+det_size = 640
+# minimum score for SCRFD detections
+det_threshold = 0.5
+# minimum score for YuNet detections
+yunet_threshold = 0.85
+# cosine similarity threshold for recognize/verify (0..1)
+match_threshold = 0.4
+
+# YuNet detector
+yunet_model = "face_detection_yunet_2023mar.onnx"
+yunet_input = [320, 320]
+yunet_rgb = true
+
+# SFace embedder
+sface_model = "face_recognition_sface_2021dec.onnx"
+
+# SCRFD detector + ArcFace embedder
+scrfd_model = "det_10g.onnx"
+arcface_model = "w600k_r50.onnx"
+
+# ONNX Runtime threads per model session
+threads = 2

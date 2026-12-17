@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustFace</title>
+<style>
+  :root{
+    --paper:#f4f2ec;
+    --panel:#fbfaf6;
+    --ink:#191917;
+    --muted:#6f6c63;
+    --line:#dcd7c8;
+    --line-strong:#c6c0ad;
+    --accent:#b4451f;
+    --accent-soft:#f0e2d8;
+    --ok:#2e6b4f;
+    --warn:#8a5a12;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink)}
+  body{font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 22px;border-bottom:1px solid var(--line-strong);
+    background:linear-gradient(var(--panel),var(--panel)) padding-box;
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:baseline;gap:12px}
+  .brand h1{
+    margin:0;font:600 19px/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;
+  }
+  .brand .tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .status{display:flex;gap:18px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+  .dot.bad{background:var(--accent)}
+  .status b{color:var(--ink);font-weight:600}
+
+  .gate{max-width:390px;margin:14vh auto;padding:0 20px}
+  .gate h2{font:600 15px/1.4 var(--sans);margin:0 0 6px}
+  .gate p{color:var(--muted);margin:0 0 18px;font-size:13px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  input[type=text],input[type=password],select{
+    border:1px solid var(--line-strong);background:#fff;padding:9px 11px;border-radius:3px;min-width:0;
+  }
+  input::placeholder{color:#a8a396}
+  .btn{
+    border:1px solid var(--ink);background:var(--ink);color:#fdfcf8;
+    padding:8px 14px;border-radius:3px;font-weight:600;font-size:13px;
+  }
+  .btn:hover{background:#000}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .btn.ghost:hover{border-color:var(--ink);background:#fff}
+  .btn.danger{background:transparent;color:var(--accent);border-color:var(--accent-soft)}
+  .btn.danger:hover{background:var(--accent-soft)}
+  .btn:disabled{opacity:.5;cursor:default}
+
+  main{display:grid;grid-template-columns:264px minmax(0,1fr);flex:1 0 auto;min-width:0}
+  .rail{border-right:1px solid var(--line-strong);padding:18px 14px;background:#f7f5ef}
+  .eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .app-list{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+  .app-item{
+    display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;
+    padding:8px 10px;border-radius:3px;border:1px solid transparent;background:transparent;
+  }
+  .app-item:hover{background:#efede5}
+  .app-item[aria-current=true]{background:#fff;border-color:var(--line-strong);box-shadow:inset 2px 0 0 var(--accent)}
+  .app-item .n{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app-item .c{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .new-app{display:flex;gap:6px}
+  .new-app input{flex:1;padding:7px 9px;font-size:13px}
+
+  .content{padding:22px 26px 60px;min-width:0}
+  .app-head{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .app-head h2{margin:0;font:600 24px/1.2 var(--serif);letter-spacing:.01em}
+  .app-head .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .key{
+    font-family:var(--mono);font-size:11.5px;background:#fff;border:1px solid var(--line);
+    padding:6px 9px;border-radius:3px;max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .mini{font-size:11.5px;padding:5px 9px}
+
+  nav.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:18px 0 20px}
+  nav.tabs button{
+    background:none;border:0;border-bottom:2px solid transparent;padding:9px 12px 10px;
+    font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  }
+  nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+  nav.tabs button:hover{color:var(--ink)}
+
+  h3.section{font:600 11px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  .split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;align-items:start}
+  @media(max-width:980px){.split{grid-template-columns:1fr}}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 8px 8px;border-bottom:1px solid var(--line-strong)}
+  td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  td.num{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+
+  .faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+  .face{border:1px solid var(--line);background:#fff;border-radius:3px;overflow:hidden;position:relative}
+  .face img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#e9e6dc}
+  .face .meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-top:1px solid var(--line)}
+  .face .meta span{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .face .x{
+    position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;
+    border:1px solid var(--line-strong);background:#fffdf8;color:var(--accent);
+    opacity:0;transition:opacity .12s;line-height:1;font-size:14px;
+  }
+  .face:hover .x,.face:focus-within .x{opacity:1}
+
+  .card{border:1px solid var(--line-strong);background:var(--panel);border-radius:3px;padding:16px}
+  .card h4{margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .row .field{margin:0;flex:1;min-width:130px}
+
+  .drop{
+    border:1px dashed var(--line-strong);border-radius:3px;background:#fff;
+    padding:26px;text-align:center;color:var(--muted);cursor:pointer;
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+  .drop strong{color:var(--ink);font-weight:600}
+  .drop small{display:block;margin-top:4px;font-size:12px}
+
+  .preview{position:relative;margin-top:14px;border:1px solid var(--line);background:#fff;border-radius:3px;overflow:hidden}
+  .preview img{display:block;width:100%;height:auto}
+  .preview canvas{position:absolute;inset:0;width:100%;height:100%}
+
+  .result{border-top:1px solid var(--line);padding:12px 0}
+  .result:first-child{border-top:0}
+  .result .head{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}
+  .result .head b{color:var(--ink);font-weight:600}
+  .match{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin-top:8px}
+  .match .who{font-size:12.5px}
+  .match .val{font-family:var(--mono);font-size:12px}
+  .sbar{grid-column:1/-1;height:4px;background:#e7e3d7;border-radius:2px;overflow:hidden}
+  .sbar span{display:block;height:100%;background:var(--accent)}
+  .sbar span.strong{background:var(--ok)}
+
+  .empty{padding:26px 8px;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:3px;text-align:center}
+  .note{font-size:12px;color:var(--muted);margin-top:12px}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(8px);
+    background:var(--ink);color:#fdfcf8;padding:9px 15px;border-radius:3px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:50;max-width:80vw;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#7d2a12}
+  footer.bar{
+    flex:0 0 auto;border-top:1px solid var(--line-strong);padding:10px 22px;
+    display:flex;gap:20px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--muted);background:#f7f5ef;
+  }
+  .hide{display:none!important}
+  @media (max-width:860px){
+    main{grid-template-columns:1fr}
+    .rail{border-right:0;border-bottom:1px solid var(--line-strong);padding:14px}
+    .app-list{flex-direction:row;flex-wrap:wrap;gap:6px}
+    .app-item{width:auto;flex:0 1 auto}
+    .content{padding:16px 16px 40px}
+    header.top{flex-wrap:wrap;gap:6px 12px;padding:12px 16px}
+    .brand .tag{display:none}
+    .status{font-size:11px;gap:12px}
+    nav.tabs{overflow-x:auto;scrollbar-width:none}
+    nav.tabs::-webkit-scrollbar{display:none}
+    nav.tabs button{white-space:nowrap;padding:9px 10px 10px}
+    footer.bar{padding:9px 16px;gap:12px}
+    .app-head h2{font-size:20px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>RustFace</h1>
+    <span class="tag">face recognition service</span>
+  </div>
+  <div class="status" id="status">
+    <span><span class="dot" id="dbdot"></span><b id="dbtext">database</b></span>
+    <span id="enginetext">engine —</span>
+    <span id="vertext"></span>
+  </div>
+</header>
+
+<section class="gate" id="gate">
+  <h2>Operator access</h2>
+  <p>Enter the admin token from <code>config.toml</code> to manage applications, subjects and faces.</p>
+  <div class="field">
+    <label for="token">Admin token</label>
+    <input id="token" type="password" autocomplete="current-password" placeholder="paste token">
+  </div>
+  <button class="btn" id="connect">Connect</button>
+</section>
+
+<main id="app" class="hide">
+  <aside class="rail">
+    <p class="eyebrow">Applications</p>
+    <div class="app-list" id="apps"></div>
+    <form class="new-app" id="newapp">
+      <input name="name" placeholder="new application" aria-label="new application name" required>
+      <button class="btn mini" type="submit">Add</button>
+    </form>
+  </aside>
+
+  <section class="content">
+    <div id="noapp" class="empty">No application selected. Create one to start enrolling faces.</div>
+    <div id="appview" class="hide">
+      <div class="app-head">
+        <div>
+          <h2 id="appname"></h2>
+          <div class="sub" id="appsub"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <div class="keyrow">
+            <code class="key" id="apikey"></code>
+            <button class="btn ghost mini" id="copykey">Copy</button>
+            <button class="btn ghost mini" id="rotkey">Rotate</button>
+          </div>
+          <button class="btn danger mini" id="delapp">Delete application</button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="subjects" aria-selected="true">01 Subjects</button>
+        <button role="tab" data-tab="faces" aria-selected="false">02 Faces</button>
+        <button role="tab" data-tab="play" aria-selected="false">03 Playground</button>
+      </nav>
+
+      <div id="tab-subjects">
+        <div class="split">
+          <div>
+            <h3 class="section">Enrolled subjects</h3>
+            <div id="subjects"></div>
+          </div>
+          <div class="card">
+            <h4>Add subject</h4>
+            <form id="newsubject">
+              <div class="field">
+                <label for="subjectname">Subject name</label>
+                <input id="subjectname" name="subject" placeholder="e.g. employee id or name" required>
+              </div>
+              <button class="btn" type="submit">Create subject</button>
+            </form>
+            <p class="note">Subjects group faces. Add one first, then enroll photos from the Faces tab.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-faces" class="hide">
+        <div class="split">
+          <div>
+            <h3 class="section">Enrolled faces</h3>
+            <div id="faces"></div>
+          </div>
+          <div class="card">
+            <h4>Enroll a face</h4>
+            <form id="enroll">
+              <div class="field">
+                <label for="enrollsubject">Subject</label>
+                <select id="enrollsubject" required></select>
+              </div>
+              <div class="field">
+                <label for="enrollfile">Photo</label>
+                <input id="enrollfile" type="file" accept="image/*" required>
+              </div>
+              <button class="btn" type="submit">Detect and enroll</button>
+            </form>
+            <p class="note">The largest detected face is stored. Photos are cropped to the face before saving.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-play" class="hide">
+        <div class="split">
+          <div>
+            <h3 class="section">Try a photo</h3>
+            <div class="drop" id="drop" tabindex="0" role="button">
+              <strong>Drop an image</strong> or click to choose
+              <small>JPEG, PNG, WebP — up to 20 MB</small>
+            </div>
+            <input id="playfile" type="file" accept="image/*" class="hide">
+            <div class="row" style="margin-top:12px">
+              <div class="field">
+                <label for="mode">Mode</label>
+                <select id="mode">
+                  <option value="recognize">Recognize (best matches)</option>
+                  <option value="detect">Detect only</option>
+                </select>
+              </div>
+            </div>
+            <div class="preview hide" id="preview">
+              <img id="previewimg" alt="uploaded photo">
+              <canvas id="overlay"></canvas>
+            </div>
+          </div>
+          <div>
+            <h3 class="section">Result</h3>
+            <div class="card" id="playresult">
+              <div class="empty">Upload a photo to see detections and matches.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="bar">
+    <span id="footer-engine">engine —</span>
+    <span id="footer-dim"></span>
+    <span id="footer-thr"></span>
+    <span id="footer-up"></span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  "use strict";
+  const S = { token: localStorage.getItem("rf_token") || "", apps: [], app: null, tab: "subjects", subjects: [], health: null };
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function toast(msg, isErr){
+    const t = $("#toast");
+    t.textContent = msg;
+    t.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { t.className = "toast"; }, 3200);
+  }
+
+  async function api(path, opts){
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (S.token) headers["x-admin-token"] = S.token;
+    if (opts.json !== undefined){
+      headers["content-type"] = "application/json";
+      opts.body = JSON.stringify(opts.json);
+      opts.method = opts.method || "POST";
+    }
+    const res = await fetch(path, { method: opts.method || "GET", headers, body: opts.body });
+    if (res.status === 401){ showGate(); throw new Error("unauthorized"); }
+    const ct = res.headers.get("content-type") || "";
+    const data = ct.includes("json") ? await res.json() : await res.text();
+    if (!res.ok) throw new Error((data && data.message) || ("HTTP " + res.status));
+    return data;
+  }
+
+  function showGate(){
+    $("#gate").classList.remove("hide");
+    $("#app").classList.add("hide");
+  }
+  function showApp(){
+    $("#gate").classList.add("hide");
+    $("#app").classList.remove("hide");
+  }
+
+  async function loadState(){
+    const st = await api("/app/api/state");
+    S.apps = st.applications;
+    $("#enginetext").textContent = st.engine;
+    $("#vertext").textContent = "v" + st.version;
+    $("#dbdot").className = "dot";
+    $("#dbtext").textContent = "pgrust up";
+    $("#footer-engine").textContent = "engine " + st.engine;
+    $("#footer-dim").textContent = "dim " + st.dim;
+    $("#footer-thr").textContent = "match ≥ " + Number(st.match_threshold).toFixed(2);
+    if (!S.app) {
+      const saved = localStorage.getItem("rf_app");
+      S.app = st.applications.find(a => a.id === saved) || st.applications[0] || null;
+    } else {
+      S.app = st.applications.find(a => a.id === S.app.id) || st.applications[0] || null;
+    }
+    renderApps();
+    renderApp();
+  }
+
+  function renderApps(){
+    const el = $("#apps");
+    if (!S.apps.length){
+      el.innerHTML = '<div class="note" style="margin:0 0 10px">No applications yet.</div>';
+      return;
+    }
+    el.innerHTML = S.apps.map(a => `
+      <button class="app-item" data-id="${a.id}" aria-current="${S.app && S.app.id === a.id}">
+        <span class="n">${esc(a.name)}</span>
+        <span class="c">${a.subjects}/${a.faces}</span>
+      </button>`).join("");
+    el.querySelectorAll(".app-item").forEach(b => b.addEventListener("click", () => {
+      S.app = S.apps.find(a => a.id === b.dataset.id);
+      localStorage.setItem("rf_app", S.app.id);
+      renderApps(); renderApp();
+    }));
+  }
+
+  function renderApp(){
+    if (!S.app){
+      $("#noapp").classList.remove("hide");
+      $("#appview").classList.add("hide");
+      return;
+    }
+    $("#noapp").classList.add("hide");
+    $("#appview").classList.remove("hide");
+    $("#appname").textContent = S.app.name;
+    $("#appsub").textContent = S.app.subjects + " subjects · " + S.app.faces + " faces";
+    const key = S.app.api_key;
+    $("#apikey").textContent = key.slice(0, 10) + "…" + key.slice(-6);
+    $("#apikey").title = key;
+    if (S.tab === "subjects") loadSubjects();
+    if (S.tab === "faces") loadFaces();
+  }
+
+  async function loadSubjects(){
+    const d = await api("/app/api/apps/" + S.app.id + "/subjects");
+    S.subjects = d.subjects;
+    $("#subjects").innerHTML = d.subjects.length ? `
+      <table><thead><tr><th>Subject</th><th style="text-align:right">Faces</th><th></th></tr></thead><tbody>
+      ${d.subjects.map(s => `<tr>
+        <td>${esc(s.subject)}</td>
+        <td class="num">${s.faces}</td>
+        <td style="text-align:right"><button class="btn danger mini" data-del="${esc(s.subject)}">Delete</button></td>
+      </tr>`).join("")}
+      </tbody></table>` : '<div class="empty">No subjects yet.</div>';
+    $("#subjects").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("Delete subject " + b.dataset.del + " and all its faces?")) return;
+      try {
+        await api("/app/api/apps/" + S.app.id + "/subjects/" + encodeURIComponent(b.dataset.del), { method: "DELETE" });
+        toast("Subject deleted");
+        await loadState();
+      } catch(e){ toast(e.message, true); }
+    }));
+    const sel = $("#enrollsubject");
+    const cur = sel.value;
+    sel.innerHTML = d.subjects.map(s => `<option value="${esc(s.subject)}">${esc(s.subject)}</option>`).join("");
+    if (cur) sel.value = cur;
+    if (!d.subjects.length) sel.innerHTML = '<option value="">— create a subject first —</option>';
+  }
+
+  async function loadFaces(){
+    const d = await api("/app/api/apps/" + S.app.id + "/faces?size=120");
+    const t = encodeURIComponent(S.token);
+    $("#faces").innerHTML = d.faces.length ? `<div class="faces">${d.faces.map(f => `
+      <figure class="face" style="margin:0">
+        <img loading="lazy" src="${f.image_url}?token=${t}" alt="${esc(f.subject)}">
+        <button class="x" title="Delete face" data-id="${f.id}">×</button>
+        <figcaption class="meta"><span>${esc(f.subject)}</span></figcaption>
+      </figure>`).join("")}</div>` : '<div class="empty">No faces enrolled yet.</div>';
+    $("#faces").querySelectorAll(".x").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("Delete this face?")) return;
+      try {
+        await api("/app/api/faces/" + b.dataset.id, { method: "DELETE" });
+        toast("Face deleted");
+        await loadState();
+      } catch(e){ toast(e.message, true); }
+    }));
+  }
+
+  function setTab(tab){
+    S.tab = tab;
+    document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+    $("#tab-subjects").classList.toggle("hide", tab !== "subjects");
+    $("#tab-faces").classList.toggle("hide", tab !== "faces");
+    $("#tab-play").classList.toggle("hide", tab !== "play");
+    if (S.app && tab === "subjects") loadSubjects();
+    if (S.app && tab === "faces") loadFaces();
+  }
+
+  function drawBoxes(dataUrl, faces){
+    const img = $("#previewimg"), cv = $("#overlay");
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      const lw = Math.max(2, Math.round(w / 260));
+      ctx.lineWidth = lw;
+      ctx.font = (lw * 6) + "px ui-monospace, monospace";
+      faces.forEach((f, i) => {
+        const b = f.box;
+        ctx.strokeStyle = f.similarity >= 0.4 ? "#2e6b4f" : "#b4451f";
+        ctx.strokeRect(b.x_min, b.y_min, b.x_max - b.x_min, b.y_max - b.y_min);
+        const label = "#" + (i + 1) + (f.matches && f.matches.length ? "  " + f.matches[0].subject + " " + f.matches[0].similarity.toFixed(2) : "");
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = "rgba(25,25,23,.86)";
+        ctx.fillRect(b.x_min, Math.max(0, b.y_min - lw * 7), tw + lw * 4, lw * 7);
+        ctx.fillStyle = "#fdfcf8";
+        ctx.fillText(label, b.x_min + lw * 2, Math.max(lw * 5, b.y_min - lw * 2.4));
+      });
+    };
+    img.src = dataUrl;
+  }
+
+  function renderPlayResult(d){
+    if (!d.faces.length){
+      $("#playresult").innerHTML = '<div class="empty">No face detected. Try a sharper, more frontal photo.</div>';
+      return;
+    }
+    const thr = d.threshold;
+    $("#playresult").innerHTML = d.faces.map((f, i) => `
+      <div class="result">
+        <div class="head">
+          <span>Face <b>#${i + 1}</b> · ${f.box.x_max - f.box.x_min}×${f.box.y_max - f.box.y_min}px</span>
+          <span class="val">score ${f.box.probability.toFixed(3)}</span>
+        </div>
+        ${(f.matches || []).map(m => `
+          <div class="match">
+            <span class="who">${esc(m.subject)}${m.similarity >= thr ? "" : " (below threshold)"}</span>
+            <span class="val">${m.similarity.toFixed(3)}</span>
+            <div class="sbar"><span class="${m.similarity >= thr ? "strong" : ""}" style="width:${Math.max(1, m.similarity * 100)}%"></span></div>
+          </div>`).join("") || '<div class="match"><span class="who" style="color:var(--muted)">No enrolled faces to compare</span><span></span></div>'}
+      </div>`).join("");
+  }
+
+  async function runPlay(file){
+    if (!S.app) { toast("Select an application first", true); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      $("#preview").classList.remove("hide");
+      $("#previewimg").src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    const fd = new FormData();
+    fd.append("file", file);
+    $("#playresult").innerHTML = '<div class="empty">Processing…</div>';
+    try {
+      const res = await fetch("/app/api/analyze?app=" + S.app.id + "&mode=" + $("#mode").value, {
+        method: "POST", headers: { "x-admin-token": S.token }, body: fd
+      });
+      if (res.status === 401){ showGate(); return; }
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.message || ("HTTP " + res.status));
+      renderPlayResult(d);
+      drawBoxes($("#previewimg").src, d.faces);
+      $("#footer-up").textContent = "last request " + new Date().toLocaleTimeString();
+    } catch(e){
+      $("#playresult").innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+      toast(e.message, true);
+    }
+  }
+
+  // ---- events
+  $("#connect").addEventListener("click", async () => {
+    const t = $("#token").value.trim();
+    if (!t){ toast("Enter the admin token", true); return; }
+    S.token = t;
+    try {
+      localStorage.setItem("rf_token", t);
+      await loadState();
+      showApp();
+    } catch(e){ toast("Cannot connect: " + e.message, true); }
+  });
+  $("#token").addEventListener("keydown", e => { if (e.key === "Enter") $("#connect").click(); });
+
+  $("#newapp").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = e.target.name.value.trim();
+    if (!name) return;
+    try {
+      const app = await api("/app/api/apps", { json: { name } });
+      e.target.reset();
+      toast("Application created");
+      S.app = { id: app.id, name: app.name, api_key: app.api_key, subjects: 0, faces: 0 };
+      await loadState();
+    } catch(err){ toast(err.message, true); }
+  });
+
+  $("#copykey").addEventListener("click", async () => {
+    if (!S.app) return;
+    try { await navigator.clipboard.writeText(S.app.api_key); toast("API key copied"); }
+    catch { toast("Copy failed — press and hold the key to copy", true); }
+  });
+  $("#rotkey").addEventListener("click", async () => {
+    if (!S.app || !confirm("Rotate the API key? Clients using the old key will fail.")) return;
+    try {
+      const r = await api("/app/api/apps/" + S.app.id + "/rotate", { method: "POST" });
+      S.app.api_key = r.api_key;
+      await loadState();
+      toast("API key rotated");
+    } catch(e){ toast(e.message, true); }
+  });
+  $("#delapp").addEventListener("click", async () => {
+    if (!S.app || !confirm("Delete application " + S.app.name + " with all subjects and faces?")) return;
+    try {
+      await api("/app/api/apps/" + S.app.id, { method: "DELETE" });
+      S.app = null;
+      localStorage.removeItem("rf_app");
+      toast("Application deleted");
+      await loadState();
+    } catch(e){ toast(e.message, true); }
+  });
+
+  $("#newsubject").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const subject = e.target.subject.value.trim();
+    if (!subject || !S.app) return;
+    try {
+      await api("/app/api/apps/" + S.app.id + "/subjects", { json: { subject } });
+      e.target.reset();
+      toast("Subject created");
+      await loadState();
+      setTab("subjects");
+    } catch(err){ toast(err.message, true); }
+  });
+
+  $("#enroll").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!S.app) return;
+    const subject = $("#enrollsubject").value;
+    const file = $("#enrollfile").files[0];
+    if (!subject || !file){ toast("Choose a subject and a photo", true); return; }
+    const fd = new FormData();
+    fd.append("file", file);
+    const btn = e.target.querySelector("button");
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/v1/recognition/faces?subject=" + encodeURIComponent(subject), {
+        method: "POST", headers: { "x-api-key": S.app.api_key }, body: fd
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.message || ("HTTP " + res.status));
+      e.target.reset();
+      toast("Face enrolled for " + subject);
+      await loadState();
+      setTab("faces");
+    } catch(err){ toast(err.message, true); }
+    finally{ btn.disabled = false; }
+  });
+
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+  const drop = $("#drop"), pfile = $("#playfile");
+  drop.addEventListener("click", () => pfile.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pfile.click(); } });
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) runPlay(f); });
+  pfile.addEventListener("change", () => { if (pfile.files[0]) runPlay(pfile.files[0]); });
+
+  // boot
+  (async function boot(){
+    if (S.token){
+      try { await loadState(); showApp(); setTab("subjects"); return; }
+      catch(e){ /* fall through to gate */ }
+    }
+    showGate();
+  })();
+})();
+</script>
+</body>
+</html>

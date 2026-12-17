@@ -1,0 +1,21 @@
+[Unit]
+Description=RustFace face recognition service
+After=network.target pgrust.service
+Wants=pgrust.service
+
+[Service]
+Type=simple
+User=rustface
+Group=rustface
+WorkingDirectory=/opt/rustface
+Environment=RF_CONFIG=/opt/rustface/config.toml
+Environment=RF_ORT_LIB=/opt/rustface/lib/libonnxruntime.so
+ExecStart=/opt/rustface/target/release/rustface
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+StandardOutput=append:/opt/rustface/logs/rustface.log
+StandardError=append:/opt/rustface/logs/rustface.log
+
+[Install]
+WantedBy=multi-user.target

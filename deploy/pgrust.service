@@ -1,0 +1,16 @@
+[Unit]
+Description=pgrust 0.4-beta (PostgreSQL-compatible DB for RustFace)
+After=network.target
+
+[Service]
+Type=simple
+User=rustface
+Group=rustface
+ExecStart=/opt/rustface/pgrust/bin/postgres -D /opt/rustface/data/pgdata
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/rustface/logs/pgrust.log
+StandardError=append:/opt/rustface/logs/pgrust.log
+
+[Install]
+WantedBy=multi-user.target
